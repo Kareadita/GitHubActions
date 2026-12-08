@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using Kavita.ReleaseTools.Api;
+using Kavita.ReleaseTools.Configuration;
 using Kavita.ReleaseTools.Models;
 using Microsoft.Extensions.Logging;
 
@@ -9,6 +10,7 @@ namespace Kavita.ReleaseTools.Stages.Docker;
 public class DockerConfiguration: IStageConfiguration
 {
     /// <inheritdoc/>
+    [FromEnvironment("DOCKER_DISABLED")]
     public bool Disabled { get; init; }
 
     /// <inheritdoc/>
@@ -41,6 +43,7 @@ public class DockerConfiguration: IStageConfiguration
     /// For which platforms to build
     /// </summary>
     [Required]
+    [FromEnvironment("DOCKER_PLATFORMS")]
     public List<string> Platforms { get; init; } = [];
 
     /// <summary>

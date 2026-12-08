@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using Kavita.ReleaseTools.Api;
+using Kavita.ReleaseTools.Configuration;
 using Kavita.ReleaseTools.Models;
 using Microsoft.Extensions.Logging;
 using ValidationContext = System.ComponentModel.DataAnnotations.ValidationContext;
@@ -46,6 +47,7 @@ public class BuildServerConfiguration: IStageConfiguration, IValidatableObject
     /// </summary>
     /// <remarks>https://learn.microsoft.com/en-us/dotnet/core/rid-catalog</remarks>
     [Required(ErrorMessage = "Rids is required")]
+    [FromEnvironment("BUILD_SERVER_RIDS")]
     public required Dictionary<ReleaseType, List<string>> Rids { get; init; } = [];
 
     /// <summary>
