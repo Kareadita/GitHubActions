@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Reflection;
 
@@ -10,6 +12,23 @@ namespace Kavita.ReleaseTools.Configuration;
 /// </summary>
 public static class EnvironmentConfigurationBinder
 {
+
+    private const char ListSeparator = ',';
+    private const char EntrySeparator = ';';
+    private const char KeyValueSeparator = '=';
+    private const StringSplitOptions SplitOptions = StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries;
+
+    private static readonly HashSet<Type> ListTypes =
+    [
+        typeof(List<>), typeof(IList<>), typeof(ICollection<>),
+        typeof(IEnumerable<>), typeof(IReadOnlyList<>), typeof(IReadOnlyCollection<>)
+    ];
+
+    private static readonly HashSet<Type> DictionaryTypes =
+    [
+        typeof(Dictionary<,>), typeof(IDictionary<,>), typeof(IReadOnlyDictionary<,>)
+    ];
+
     public static void Apply(object? target, Func<string, string?>? getVariable = null)
     {
         if (target is null) return;
@@ -66,6 +85,12 @@ public static class EnvironmentConfigurationBinder
 
         try
         {
+            if (TryConvertDictionary(value, variableName, propertyPath, targetType, out var dictionary))
+                return dictionary;
+
+            if (TryConvertList(value, variableName, propertyPath, targetType, out var list))
+                return list;
+
             return targetType.IsEnum
                 ? Enum.Parse(targetType, value, ignoreCase: true)
                 : TypeDescriptor.GetConverter(targetType).ConvertFromInvariantString(value);
@@ -77,4 +102,45 @@ public static class EnvironmentConfigurationBinder
                 e);
         }
     }
+
+    private static bool TryConvertDictionary(string value, string variableName, string propertyPath, Type type, out object? result)
+    {
+        result = null;
+        if (!IsGenericOf(type, DictionaryTypes)) return false;
+
+        var args = type.GetGenericArguments();
+        var dictionary = (IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(args))!;
+
+        foreach (var entry in value.Split(EntrySeparator, SplitOptions))
+        {
+            var separatorIndex = entry.IndexOf(KeyValueSeparator);
+            if (separatorIndex <= 0)
+                throw new FormatException($"Entry '{entry}' is not in key{KeyValueSeparator}value form.");
+
+            var key = ConvertValue(entry[..separatorIndex].Trim(), variableName, propertyPath, args[0])!;
+            var val = ConvertValue(entry[(separatorIndex + 1)..].Trim(), variableName, propertyPath, args[1]);
+
+            dictionary[key] = val;
+        }
+
+        result = dictionary;
+        return true;
+    }
+
+    private static bool TryConvertList(string value, string variableName, string propertyPath, Type type, out object? result)
+    {
+        result = null;
+        if (!IsGenericOf(type, ListTypes)) return false;
+
+        var elementType = type.GetGenericArguments()[0];
+        var list = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(elementType))!;
+
+        foreach (var item in value.Split(ListSeparator, SplitOptions))
+            list.Add(ConvertValue(item, variableName, propertyPath, elementType));
+
+        result = list;
+        return true;
+    }
+
+    private static bool IsGenericOf(Type type, HashSet<Type> genericDefinitions) => type.IsGenericType && genericDefinitions.Contains(type.GetGenericTypeDefinition());
 }
