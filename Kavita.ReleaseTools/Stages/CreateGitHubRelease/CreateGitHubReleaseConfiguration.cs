@@ -32,4 +32,9 @@ public class CreateGitHubReleaseConfiguration: GitHubPrConfiguration, IStageConf
     [Required(ErrorMessage = "GITHUB_TOKEN must be set")]
     [FromEnvironment("GITHUB_TOKEN")]
     public string AuthToken { get; init; } = string.Empty;
+
+    /// <summary>
+    /// If any release present type is active, GitHub release will be a pre-release
+    /// </summary>
+    public List<ReleaseType> PreReleaseReleaseTypes = [];
 }
