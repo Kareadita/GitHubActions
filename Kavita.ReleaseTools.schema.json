@@ -592,6 +592,10 @@
           "type": "string",
           "readOnly": true
         },
+        "PreReleaseReleaseTypes": {
+          "$ref": "#/$defs/listOfReleaseType",
+          "description": "If any release present type is active, GitHub release will be a pre-release"
+        },
         "Disabled": {
           "type": "boolean"
         },
