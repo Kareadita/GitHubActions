@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Kavita.ReleaseTools.Models;
@@ -39,6 +40,7 @@ public class CreateGitHubReleaseStage(ILogger<CreateGitHubReleaseStage> logger) 
                 .Replace("{PrTitle}", config.PrTitle),
             Body = config.PrDescription,
             Draft = true,
+            Prerelease = config.PreReleaseReleaseTypes.Any(r => ctx.ReleaseTypes.Contains(r))
         };
 
         var release = await client.Repository.Release.Create(config.Owner, config.RepositoryName, newRelease);
