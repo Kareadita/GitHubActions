@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Abstractions;
 using System.Threading;
 using System.Threading.Tasks;
 using Kavita.ReleaseTools.Api;
@@ -27,7 +28,23 @@ public class BuildFrontendStage(ILogger<BuildFrontendStage> logger, IProcessRunn
         if (!string.IsNullOrEmpty(config.Path) && !ctx.FileSystem.Directory.Exists(config.Path))
             issues.Add(Issue($"[{nameof(BuildFrontendConfiguration.Path)}] The path «{config.Path}» cannot be found"));
 
+        if (!string.IsNullOrEmpty(config.CopyTo) && IsSameOrNested(ctx, ctx.FileSystem.Path.Combine(config.Path, config.OutputPath), config.CopyTo))
+            issues.Add(Issue($"[{nameof(BuildFrontendConfiguration.CopyTo)}] The destination «{config.CopyTo}» cannot be inside the output path"));
+
         return issues;
+    }
+
+    private static bool IsSameOrNested(ValidationContext ctx, string source, string destination)
+    {
+        var path = ctx.FileSystem.Path;
+        var src = path.TrimEndingDirectorySeparator(path.GetFullPath(source));
+        var dest = path.TrimEndingDirectorySeparator(path.GetFullPath(destination));
+
+        var comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+
+        return dest.Equals(src, comparison) || dest.StartsWith(src + path.DirectorySeparatorChar, comparison);
     }
 
     protected override async Task ExecuteAsync(ExecutionContext ctx, BuildFrontendConfiguration config, CancellationToken ct)
