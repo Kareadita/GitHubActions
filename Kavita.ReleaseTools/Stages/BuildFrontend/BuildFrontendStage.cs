@@ -115,14 +115,7 @@ public class BuildFrontendStage(ILogger<BuildFrontendStage> logger, IProcessRunn
         {
             var dirName = ctx.FileSystem.Path.GetFileName(dir);
             var target = ctx.FileSystem.Path.Combine(destination, dirName);
-            if (ctx.FileSystem.Directory.Exists(target))
-            {
-                CopyDirectory(ctx, dir, target);
-            }
-            else
-            {
-                MoveDirectory(ctx, dir, target);
-            }
+            CopyDirectory(ctx, dir, target);
         }
     }
 }
