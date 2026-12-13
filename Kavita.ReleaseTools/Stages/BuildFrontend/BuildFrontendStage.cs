@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Kavita.ReleaseTools.Api;
@@ -63,16 +65,42 @@ public class BuildFrontendStage(ILogger<BuildFrontendStage> logger, IProcessRunn
         if (!ctx.FileSystem.Directory.Exists(destination))
         {
             logger.LogDebug("Moving {Source} to {Destination}", outputPath, destination);
-            ctx.FileSystem.Directory.Move(outputPath, destination);
+            MoveDirectory(ctx, outputPath, destination);
             return;
         }
 
         logger.LogDebug("Merging {Source} into {Destination}", outputPath, destination);
         CopyDirectory(ctx, outputPath, destination);
-        ctx.FileSystem.Directory.Delete(outputPath, recursive: true);
+        TryDeleteDirectory(ctx, outputPath);
     }
 
-    private static void CopyDirectory(ExecutionContext ctx, string source, string destination)
+    private void MoveDirectory(ExecutionContext ctx, string source, string destination)
+    {
+        try
+        {
+            ctx.FileSystem.Directory.Move(source, destination);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Don't try and delete on move failure. Likely held by a different program (WebStorm on Windows)
+            logger.LogWarning("Moving {Source} failed ({Message}), falling back to copy. Source will be left over", source, ex.Message);
+            CopyDirectory(ctx, source, destination);
+        }
+    }
+
+    private void TryDeleteDirectory(ExecutionContext ctx, string path)
+    {
+        try
+        {
+            ctx.FileSystem.Directory.Delete(path, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning("Could not delete {Path} ({Message}), leaving it in place", path, ex.Message);
+        }
+    }
+
+    private void CopyDirectory(ExecutionContext ctx, string source, string destination)
     {
         ctx.FileSystem.Directory.CreateDirectory(destination);
 
@@ -93,7 +121,7 @@ public class BuildFrontendStage(ILogger<BuildFrontendStage> logger, IProcessRunn
             }
             else
             {
-                ctx.FileSystem.Directory.Move(dir, target);
+                MoveDirectory(ctx, dir, target);
             }
         }
     }
