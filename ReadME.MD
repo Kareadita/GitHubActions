@@ -63,7 +63,7 @@ Publish the nupkg files to NuGet
 Creates the docker container. While any Dockerfile can be used, it's expected the Docker file does not rebuild the app
 and instead uses the tar artficats from the `BuildServerStage`. 
 
-Tags & Images create a matrix for which ones to use. Use {Version} for the {Version} currently being published
+Tags & Images create a matrix for which ones to use. Use {Version} for the {Version} currently being published. A trailing zero revision is dropped, so 0.9.2.0 is tagged as 0.9.2
 
 **NotifyDiscordStage**
 
