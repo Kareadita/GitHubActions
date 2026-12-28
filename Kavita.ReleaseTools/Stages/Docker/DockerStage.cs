@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -5,7 +6,6 @@ using System.Threading.Tasks;
 using Kavita.ReleaseTools.Api;
 using Kavita.ReleaseTools.Commands.ExternalCommands;
 using Kavita.ReleaseTools.Models;
-using Kavita.ReleaseTools.Stages.VersionBump;
 using Microsoft.Extensions.Logging;
 using ExecutionContext = Kavita.ReleaseTools.Models.ExecutionContext;
 
@@ -30,11 +30,11 @@ public class DockerStage(ILogger<DockerStage> logger, IProcessRunner runner) : C
 
     protected override async Task ExecuteAsync(ExecutionContext ctx, DockerConfiguration config, CancellationToken ct)
     {
-        var version = ctx.ReleaseVersion.ToString();
+        var version = FormatTagVersion(ctx.ReleaseVersion);
         var tags = config.Tags
             .Where(kv => ctx.ReleaseTypes.Contains(kv.Key))
             .SelectMany(kv => kv.Value)
-            .Select(t => t.Replace("{Version}", version ?? string.Empty))
+            .Select(t => t.Replace("{Version}", version))
             .ToArray();
 
         var allTags = config.Images
@@ -53,5 +53,12 @@ public class DockerStage(ILogger<DockerStage> logger, IProcessRunner runner) : C
             .WithArguments(config.Context)
             .Build()
             .RunAsync(ctx, ct);
+    }
+
+    private static string FormatTagVersion(Version? version)
+    {
+        if (version == null) return string.Empty;
+
+        return version.Revision == 0 ? version.ToString(3) : version.ToString();
     }
 }

@@ -47,7 +47,8 @@ public class DockerConfiguration: IStageConfiguration
     public List<string> Platforms { get; init; } = [];
 
     /// <summary>
-    /// Image tags. You may use the placeholder {Version} to insert the current version
+    /// Image tags. You may use the placeholder {Version} to insert the current version.
+    /// A trailing zero revision is dropped (0.9.2.0 becomes 0.9.2)
     /// </summary>
     [Required]
     public Dictionary<ReleaseType, List<string>> Tags { get; init; } = [];
