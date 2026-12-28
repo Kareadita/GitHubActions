@@ -498,7 +498,7 @@
         },
         "Tags": {
           "$ref": "#/$defs/dictionaryOfListOfStringReleaseTypeAndDictionaryOfListOfString",
-          "description": "Image tags. You may use the placeholder {Version} to insert the current version"
+          "description": "Image tags. You may use the placeholder {Version} to insert the current version.\nA trailing zero revision is dropped (0.9.2.0 becomes 0.9.2)"
         },
         "Images": {
           "$ref": "#/$defs/listOfString",
